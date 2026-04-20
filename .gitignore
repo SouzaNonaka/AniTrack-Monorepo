@@ -1,0 +1,47 @@
+# Build artifacts (Maven/Java)
+target/
+**/target/
+*.class
+*.jar
+*.war
+*.ear
+dependency-reduced-pom.xml
+
+# Test and coverage outputs
+surefire-reports/
+failsafe-reports/
+jacoco.exec
+*.hprof
+
+# Logs
+*.log
+logs/
+*.out
+*.err
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# IDE/editor
+.idea/
+.vscode/
+*.iml
+.settings/
+.classpath
+.project
+.factorypath
+
+# OS artifacts
+.DS_Store
+Thumbs.db
+Desktop.ini

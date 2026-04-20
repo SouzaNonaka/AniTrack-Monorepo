@@ -1,0 +1,77 @@
+spring:
+  application:
+    name: core-api
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/anitrack}
+    username: ${SPRING_DATASOURCE_USERNAME:anitrack}
+    password: ${SPRING_DATASOURCE_PASSWORD:anitrack}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+    open-in-view: false
+  flyway:
+    enabled: true
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:anitrack}
+    password: ${SPRING_RABBITMQ_PASSWORD:anitrack}
+
+server:
+  port: 8080
+
+anitrack:
+  jwt:
+    secret: ${JWT_SECRET:01234567890123456789012345678901}
+    expiration-seconds: 7200
+  anilist:
+    base-url: ${ANILIST_BASE_URL:https://graphql.anilist.co}
+    timeout-ms: ${ANILIST_TIMEOUT_MS:3000}
+    retry-max-attempts: ${ANILIST_RETRY_MAX_ATTEMPTS:2}
+    retry-backoff-ms: ${ANILIST_RETRY_BACKOFF_MS:200}
+    search-fallback-enabled: ${ANILIST_SEARCH_FALLBACK_ENABLED:true}
+    circuit:
+      failure-threshold: ${ANILIST_CIRCUIT_FAILURE_THRESHOLD:3}
+      open-seconds: ${ANILIST_CIRCUIT_OPEN_SECONDS:30}
+  cache:
+    anilist:
+      search-ttl-seconds: ${ANILIST_SEARCH_CACHE_TTL_SECONDS:30}
+      details-ttl-seconds: ${ANILIST_DETAILS_CACHE_TTL_SECONDS:300}
+  rate-limit:
+    auth:
+      max-requests: ${AUTH_RATE_LIMIT_MAX_REQUESTS:20}
+      window-seconds: ${AUTH_RATE_LIMIT_WINDOW_SECONDS:60}
+    media-search:
+      max-requests: ${MEDIA_SEARCH_RATE_LIMIT_MAX_REQUESTS:60}
+      window-seconds: ${MEDIA_SEARCH_RATE_LIMIT_WINDOW_SECONDS:60}
+    trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:127.0.0.1,::1}
+    distributed:
+      enabled: ${RATE_LIMIT_DISTRIBUTED_ENABLED:false}
+      key-prefix: ${RATE_LIMIT_DISTRIBUTED_KEY_PREFIX:anitrack:ratelimit}
+  pagination:
+    default-page-size: ${DEFAULT_PAGE_SIZE:20}
+    max-page-size: ${MAX_PAGE_SIZE:100}
+  tracking:
+    poll-interval-ms: ${TRACKING_POLL_INTERVAL_MS:300000}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

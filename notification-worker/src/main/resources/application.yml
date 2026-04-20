@@ -1,0 +1,36 @@
+spring:
+  application:
+    name: notification-worker
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/anitrack}
+    username: ${SPRING_DATASOURCE_USERNAME:anitrack}
+    password: ${SPRING_DATASOURCE_PASSWORD:anitrack}
+  jpa:
+    hibernate:
+      ddl-auto: none
+  rabbitmq:
+    host: ${SPRING_RABBITMQ_HOST:localhost}
+    port: ${SPRING_RABBITMQ_PORT:5672}
+    username: ${SPRING_RABBITMQ_USERNAME:anitrack}
+    password: ${SPRING_RABBITMQ_PASSWORD:anitrack}
+    listener:
+      simple:
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          initial-interval: 500ms
+          max-attempts: 5
+          multiplier: 2.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}

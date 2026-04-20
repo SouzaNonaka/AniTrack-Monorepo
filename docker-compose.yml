@@ -1,0 +1,124 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: anitrack
+      POSTGRES_USER: anitrack
+      POSTGRES_PASSWORD: anitrack
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U anitrack -d anitrack"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [anitrack-net]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    environment:
+      RABBITMQ_DEFAULT_USER: anitrack
+      RABBITMQ_DEFAULT_PASS: anitrack
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [anitrack-net]
+
+  core-api:
+    build:
+      context: .
+      dockerfile: core-api/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/anitrack
+      SPRING_DATASOURCE_USERNAME: anitrack
+      SPRING_DATASOURCE_PASSWORD: anitrack
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: anitrack
+      SPRING_RABBITMQ_PASSWORD: anitrack
+      JWT_SECRET: "01234567890123456789012345678901"
+      ANILIST_BASE_URL: https://graphql.anilist.co
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health/readiness || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [anitrack-net]
+
+  notification-worker:
+    build:
+      context: .
+      dockerfile: notification-worker/Dockerfile
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/anitrack
+      SPRING_DATASOURCE_USERNAME: anitrack
+      SPRING_DATASOURCE_PASSWORD: anitrack
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: 5672
+      SPRING_RABBITMQ_USERNAME: anitrack
+      SPRING_RABBITMQ_PASSWORD: anitrack
+    depends_on:
+      core-api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    networks: [anitrack-net]
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      core-api:
+        condition: service_healthy
+      notification-worker:
+        condition: service_started
+    networks: [anitrack-net]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./ops/grafana/provisioning:/etc/grafana/provisioning:ro
+    depends_on:
+      prometheus:
+        condition: service_started
+    networks: [anitrack-net]
+
+volumes:
+  pg_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  anitrack-net:
